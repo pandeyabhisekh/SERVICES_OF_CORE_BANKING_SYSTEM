@@ -1,0 +1,164 @@
+version: '3.9'
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${DATABASE_USER}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+      POSTGRES_DB: ${DATABASE_NAME}
+    ports:
+      - "${DATABASE_PORT:-5432}:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./shared/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+
+  gateway:
+    build:
+      context: ../
+      dockerfile: corebank/services/gateway/Dockerfile
+    environment:
+      PORT: ${GATEWAY_PORT}
+      AUTH_SERVICE_URL: http://auth-service:9001
+      USER_SERVICE_URL: http://user-service:9002
+      CUSTOMER_SERVICE_URL: http://customer-service:9003
+      ACCOUNT_SERVICE_URL: http://account-service:9004
+      TRANSACTION_SERVICE_URL: http://transaction-service:9005
+      APPROVAL_SERVICE_URL: http://approval-service:9006
+      BRANCH_SERVICE_URL: http://branch-service:9007
+      NOTIFICATION_SERVICE_URL: http://notification-service:9008
+      AUDIT_SERVICE_URL: http://audit-service:9009
+    ports:
+      - "${GATEWAY_PORT:-8000}:8000"
+    depends_on:
+      - auth-service
+
+  auth-service:
+    build:
+      context: ../
+      dockerfile: corebank/services/auth-service/Dockerfile
+    environment:
+      PORT: 9001
+      DATABASE_HOST: db
+      DATABASE_PORT: 5432
+      DATABASE_USER: ${DATABASE_USER}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      DATABASE_NAME: ${DATABASE_NAME}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      JWT_ACCESS_EXPIRES: ${JWT_ACCESS_EXPIRES}
+      JWT_REFRESH_EXPIRES: ${JWT_REFRESH_EXPIRES}
+    depends_on: [db]
+
+  user-service:
+    build:
+      context: ../
+      dockerfile: corebank/services/user-service/Dockerfile
+    environment:
+      PORT: 9002
+      DATABASE_HOST: db
+      DATABASE_PORT: 5432
+      DATABASE_USER: ${DATABASE_USER}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      DATABASE_NAME: ${DATABASE_NAME}
+    depends_on: [db]
+
+  customer-service:
+    build:
+      context: ../
+      dockerfile: corebank/services/customer-service/Dockerfile
+    environment:
+      PORT: 9003
+      DATABASE_HOST: db
+      DATABASE_PORT: 5432
+      DATABASE_USER: ${DATABASE_USER}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      DATABASE_NAME: ${DATABASE_NAME}
+    depends_on: [db]
+
+  account-service:
+    build:
+      context: ../
+      dockerfile: corebank/services/account-service/Dockerfile
+    environment:
+      PORT: 9004
+      DATABASE_HOST: db
+      DATABASE_PORT: 5432
+      DATABASE_USER: ${DATABASE_USER}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      DATABASE_NAME: ${DATABASE_NAME}
+    depends_on: [db]
+
+  transaction-service:
+    build:
+      context: ../
+      dockerfile: corebank/services/transaction-service/Dockerfile
+    environment:
+      PORT: 9005
+      DATABASE_HOST: db
+      DATABASE_PORT: 5432
+      DATABASE_USER: ${DATABASE_USER}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      DATABASE_NAME: ${DATABASE_NAME}
+    depends_on: [db]
+
+  approval-service:
+    build:
+      context: ../
+      dockerfile: corebank/services/approval-service/Dockerfile
+    environment:
+      PORT: 9006
+      DATABASE_HOST: db
+      DATABASE_PORT: 5432
+      DATABASE_USER: ${DATABASE_USER}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      DATABASE_NAME: ${DATABASE_NAME}
+    depends_on: [db]
+
+  branch-service:
+    build:
+      context: ../
+      dockerfile: corebank/services/branch-service/Dockerfile
+    environment:
+      PORT: 9007
+      DATABASE_HOST: db
+      DATABASE_PORT: 5432
+      DATABASE_USER: ${DATABASE_USER}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      DATABASE_NAME: ${DATABASE_NAME}
+    depends_on: [db]
+
+  notification-service:
+    build:
+      context: ../
+      dockerfile: corebank/services/notification-service/Dockerfile
+    environment:
+      PORT: 9008
+      DATABASE_HOST: db
+      DATABASE_PORT: 5432
+      DATABASE_USER: ${DATABASE_USER}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      DATABASE_NAME: ${DATABASE_NAME}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASS: ${SMTP_PASS}
+      SMS_API_KEY: ${SMS_API_KEY}
+      SMS_API_SECRET: ${SMS_API_SECRET}
+      OTP_EXPIRATION_MIN: ${OTP_EXPIRATION_MIN}
+    depends_on: [db]
+
+  audit-service:
+    build:
+      context: ../
+      dockerfile: corebank/services/audit-service/Dockerfile
+    environment:
+      PORT: 9009
+      DATABASE_HOST: db
+      DATABASE_PORT: 5432
+      DATABASE_USER: ${DATABASE_USER}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      DATABASE_NAME: ${DATABASE_NAME}
+    depends_on: [db]
+
+volumes:
+  db_data:

@@ -1,0 +1,8 @@
+.env.example
+
+node_modules/
+dist/
+build/
+.cache/
+.vscode/
+.DS_Store
